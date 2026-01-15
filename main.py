@@ -1,17 +1,20 @@
 from telegram import Update, ReplyKeyboardMarkup
 from telegram.ext import ApplicationBuilder, CommandHandler, MessageHandler, ContextTypes, filters
+
 TOKEN = "8374594889:AAEUfBNjOZxBY7TwqgvnO917E6pMIYIgIg8"
 
-
+# Foydalanuvchilar va testlar ma'lumotlari
 users = {}        # user_id: {"name": str, "state": str}
 tests = {}        # code: answer
 answered = {}     # code: set(user_id)
 
+# Klaviatura
 keyboard = ReplyKeyboardMarkup(
     [["🆕 Yangi test yaratish"], ["📝 Testga javob berish"]],
     resize_keyboard=True
 )
 
+# /start buyrug‘i
 async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
     users[user_id] = {"state": "name"}
@@ -20,6 +23,7 @@ async def start(update: Update, context: ContextTypes.DEFAULT_TYPE):
         "Lotin harflaridan foydalaning."
     )
 
+# Matn xabarlarini qabul qiluvchi handler
 async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     user_id = update.message.from_user.id
     text = update.message.text.strip()
@@ -43,7 +47,7 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     # 2️⃣ Tugmalar
     if text == "🆕 Yangi test yaratish":
         await update.message.reply_text(
-            "Test nomi + kalitlarni kiriting\n\n"
+            "Test nomi + javob kalitini kiriting\n\n"
             "Misol:\nMatematika+abcdabcd"
         )
         return
@@ -57,40 +61,45 @@ async def text_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     # 3️⃣ Test yaratish
     if "+" in text:
-        name, answer = text.split("+", 1)
-        code = str(len(tests) + 100)
-        tests[code] = answer.lower()
-        answered[code] = set()
-        await update.message.reply_text(
-            f"✅ Test yaratildi!\n🆔 Kod: {code}"
-        )
+        try:
+            name, answer = text.split("+", 1)
+            code = str(len(tests) + 100)
+            tests[code] = answer.lower()
+            answered[code] = set()
+            await update.message.reply_text(
+                f"✅ Test yaratildi!\n🆔 Kod: {code}"
+            )
+        except Exception as e:
+            await update.message.reply_text(f"❌ Test yaratishda xatolik: {e}")
         return
 
     # 4️⃣ Testga javob
     if "*" in text:
-        code, user_answer = text.split("*", 1)
-        user_answer = user_answer.lower()
+        try:
+            code, user_answer = text.split("*", 1)
+            user_answer = user_answer.lower()
 
-        if code not in tests:
-            await update.message.reply_text("❌ Test topilmadi.")
-            return
+            if code not in tests:
+                await update.message.reply_text("❌ Test topilmadi.")
+                return
 
-        if user_id in answered[code]:
-            await update.message.reply_text("⚠️ Siz bu testga javob bergansiz.")
-            return
+            if user_id in answered[code]:
+                await update.message.reply_text("⚠️ Siz bu testga javob bergansiz.")
+                return
 
-        answered[code].add(user_id)
+            answered[code].add(user_id)
 
-        if user_answer == tests[code]:
-            await update.message.reply_text("🎉 To‘g‘ri!")
-        else:
-            await update.message.reply_text(
-                f"❌ Noto‘g‘ri.\nTo‘g‘ri javob: {tests[code]}"
-            )
+            if user_answer == tests[code]:
+                await update.message.reply_text("🎉 To‘g‘ri!")
+            else:
+                await update.message.reply_text(f"❌ Noto‘g‘ri.\nTo‘g‘ri javob: {tests[code]}")
+        except Exception as e:
+            await update.message.reply_text(f"❌ Xatolik: {e}")
         return
 
     await update.message.reply_text("❗ Buyruq noto‘g‘ri.")
 
+# Asosiy funksiyani ishga tushirish
 def main():
     app = ApplicationBuilder().token(TOKEN).build()
     app.add_handler(CommandHandler("start", start))
@@ -100,4 +109,6 @@ def main():
 
 if __name__ == "__main__":
     main()
+
+
 
